@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>My fridge</title>
+<meta name="claude:search" content="A phone app, saved on the phone with a copy-paste backup, for keeping track of the food in your fridge and how many days each item has left. You add groceries with an expiry date, category, quantity and spot, and they appear in a lit 3D-style fridge with glass shelves, a vegetable drawer and door shelves. Coloured badges show days left, a list view sorts by expiry or food type, a freezer tab tracks best-quality time and thawing, and you can mark items eaten or thrown away. Claude can suggest a fitting emoji for each item name. A grocery expiry tracker and fridge inventory.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<meta name="theme-color" content="#E9EEF2">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="My fridge">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* VOICE: friendly, tidy home app; calm, not alarming
+   IDEA: the inside of your own fridge, door open, light on
+   PICTURE: the lit 3D fridge itself, shelves scroll sideways
+   COLOUR and TYPE: cool fridge white/grey-blue, blue accent #1F6FB2, soft day badges; Inter
+   LAYOUT: header, fridge filling the screen, add button, bottom tabs; sheets slide up */
+:root{color-scheme:light;--bg:#E9EEF2;--ink:#17222B;--mute:#55636E;--acc:#1F6FB2;--line:#E1E7EC}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);transition:background .2s;color:var(--ink);font:16px/1.45 Inter,system-ui,-apple-system,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font-family:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #8DBDE6;outline-offset:2px}
+.app{max-width:480px;margin:0 auto;min-height:100dvh;position:relative;padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 10px;display:flex;justify-content:space-between;align-items:flex-end}
+header small{font-size:13px;color:var(--mute);font-weight:500}
+h1{margin:2px 0 0;font-size:28px;font-weight:700;letter-spacing:-.5px;line-height:1.1}
+.count{font-size:13px;color:var(--mute)}
+/* fridge */
+.fridge{display:flex;padding:0 10px 0 10px;gap:0;align-items:stretch}
+.body{flex:1;border-radius:22px;background:linear-gradient(180deg,#fff,#E4EAEE);box-shadow:0 18px 30px rgba(30,50,70,.22),inset 0 0 0 1px rgba(255,255,255,.8);padding:9px}
+.inside{border-radius:14px;background:linear-gradient(180deg,#FBFDFE 0%,#EDF2F5 45%,#DEE6EB 100%);box-shadow:inset 0 14px 22px rgba(20,40,60,.10),inset 16px 0 18px -10px rgba(20,40,60,.16),inset -16px 0 18px -10px rgba(20,40,60,.16),inset 0 -10px 18px -8px rgba(20,40,60,.14);position:relative;overflow:hidden;padding-top:10px}
+.lamp{position:absolute;top:4px;left:50%;width:70px;height:5px;margin-left:-35px;border-radius:3px;background:#fff;box-shadow:0 0 18px 8px rgba(255,250,225,.9)}
+.shelf{height:124px;display:flex;flex-direction:column;justify-content:flex-end;position:relative}
+.tag{position:absolute;top:6px;left:8px;z-index:2;height:30px;padding:0 11px;border:0;border-radius:15px;background:rgba(255,255,255,.88);box-shadow:0 1px 3px rgba(20,40,60,.15);font-size:12px;font-weight:600;color:#3A4853}
+.row{display:flex;gap:2px;overflow-x:auto;padding:0 10px;align-items:flex-end;scrollbar-width:none;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.row::-webkit-scrollbar{display:none}
+.row:after{content:"";flex:none;width:22px}
+.it{flex:none;width:52px;display:flex;flex-direction:column;align-items:center;border:0;background:none;padding:0 0 2px;scroll-snap-align:start}
+.it .e{font-size:32px;line-height:38px;filter:drop-shadow(0 3px 2px rgba(20,40,60,.25))}
+.it .q{position:absolute;margin:-2px 0 0 30px;font-size:10px;font-weight:700;background:#fff;border-radius:7px;padding:0 4px;box-shadow:0 1px 2px rgba(20,40,60,.2)}
+.empty{font-size:12px;color:#7A8792;padding:0 12px 14px;font-style:italic}
+.fade{position:absolute;right:0;bottom:14px;width:28px;height:70px;background:linear-gradient(90deg,rgba(222,230,235,0),rgba(222,230,235,.95));pointer-events:none}
+.glass1{height:6px;margin-top:4px;background:linear-gradient(180deg,rgba(255,255,255,.4),rgba(200,222,235,.9));clip-path:polygon(3% 0,97% 0,100% 100%,0 100%)}
+.glass2{height:6px;background:linear-gradient(180deg,#F4FAFD,#B7CFDD);box-shadow:0 7px 10px rgba(30,60,80,.18)}
+.drawer{position:relative;margin:10px 6px 6px;height:176px}
+.drawer .row{padding-top:10px}
+.dfront{position:absolute;left:0;right:0;bottom:0;height:100px;width:100%;border:1px solid rgba(255,255,255,.9);border-radius:12px;background:linear-gradient(180deg,rgba(214,236,222,.82),rgba(190,220,200,.94));box-shadow:0 -2px 8px rgba(30,60,40,.12),inset 0 1px 0 rgba(255,255,255,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:#24533A;font-size:13px;font-weight:600}
+.dfront i{width:70px;height:6px;border-radius:3px;background:rgba(255,255,255,.9);box-shadow:0 1px 2px rgba(30,60,40,.25)}
+.doorwrap{width:30%;max-width:122px;perspective:700px;margin-left:-4px}
+.door{height:100%;transform:rotateY(-18deg);transform-origin:left center;border-radius:10px 20px 20px 10px;background:linear-gradient(90deg,#DCE3E8,#fff 35%,#EEF2F5);box-shadow:10px 16px 26px rgba(30,50,70,.22),inset 0 0 0 1px rgba(255,255,255,.8);padding:14px 7px;display:flex;flex-direction:column;justify-content:space-around;gap:10px}
+.bin{position:relative;display:flex;flex-direction:column;justify-content:flex-end;flex:1;max-height:190px}
+.bin .row{padding:0 2px;margin-bottom:-12px;position:relative;z-index:1}
+.bin .it{width:42px}.bin .it .e{font-size:28px;line-height:34px}
+.binf{position:relative;height:46px;width:100%;border:1px solid rgba(255,255,255,.9);border-radius:4px 4px 10px 10px;background:linear-gradient(180deg,rgba(205,225,238,.55),rgba(175,203,222,.88));box-shadow:0 6px 10px rgba(30,60,80,.15);font-size:10.5px;font-weight:700;color:#24465F;padding:18px 2px 0;line-height:1.15}
+.hint{font-size:13px;line-height:18px;color:#3A4853;padding:14px 20px 0;max-width:300px}
+.badge{font-size:10px;font-weight:700;border-radius:6px;padding:1px 5px;white-space:nowrap;margin-top:-4px;box-shadow:0 1px 2px rgba(20,40,60,.12)}
+.g{background:#DDF3E4;color:#1D6337}.y{background:#FBF0C4;color:#6E5200}.o{background:#FFE1CC;color:#8A410B}.r{background:#F6E4E3;color:#8E3532}
+/* fab + nav */
+.fab{position:fixed;right:max(20px,calc(50% - 220px));bottom:calc(100px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;border:0;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 16px rgba(31,111,178,.35);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav button{flex:1;max-width:240px;height:72px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--mute)}
+nav button.on{color:var(--acc);font-weight:600}
+
+.seg{margin:0 14px 14px;display:flex;background:#DCE3E9;border-radius:12px;padding:4px}
+.seg button{flex:1;height:38px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:500;color:#4A5863}
+.seg button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,40,60,.12)}
+.sum{margin:0 14px 14px;display:flex;gap:8px}
+.sum div{flex:1;border-radius:14px;padding:10px 12px}
+.sum b{display:block;font-size:22px;line-height:1.2}
+.sum span{font-size:12px;font-weight:500}
+.groups{margin:0 10px;background:#E1E8ED;border:2px solid #D5DEE5;border-radius:24px;padding:4px 10px 10px}
+.gh{display:flex;justify-content:space-between;align-items:center;padding:12px 4px 8px;font-size:13px;font-weight:600;color:#3A4853}
+.gh span{font-weight:400;color:var(--mute);font-size:12px}
+.card{background:#fff;border:0;border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px;box-shadow:0 1px 2px rgba(20,40,60,.08);position:relative;min-height:96px}
+.card .e{font-size:28px;line-height:34px}.card .n{font-size:12px;font-weight:600;text-align:center;line-height:14px;overflow-wrap:anywhere}
+.card .m{font-size:11px;color:var(--mute);line-height:12px}.card .badge{margin:0}
+.gl{height:6px;margin:10px 2px 0;border-radius:3px;background:#C9D4DC}
+.thaw{position:absolute;top:4px;right:4px;font-size:10px;background:#DCEBFA;color:#1F4E7A;border-radius:6px;padding:1px 4px;font-weight:600}
+.rows{margin:0 14px;display:flex;flex-direction:column;gap:6px}
+.rowi{display:flex;align-items:center;gap:12px;background:#fff;border:0;border-radius:14px;padding:10px 12px;box-shadow:0 1px 2px rgba(20,40,60,.08);text-align:left;width:100%}
+.rowi .e{font-size:26px;width:34px;text-align:center;flex:none}
+.rowi .t{flex:1}.rowi .t b{font-size:15px;font-weight:600}.rowi .t small{display:block;font-size:12px;color:var(--mute)}
+.rowi .t i{font-style:normal;font-weight:400;color:var(--mute);font-size:13px}
+.rowi .badge{font-size:11px;padding:2px 7px;margin:0}
+.ice{background:#EEF4FA}
+.info{margin:0 14px 14px;background:#DCEBFA;color:#1F4E7A;border-radius:14px;padding:12px 14px;font-size:13px;line-height:18px;display:flex;gap:10px}
+.fz{background:#fff;border-radius:16px;padding:12px 14px;box-shadow:0 1px 2px rgba(20,40,60,.08)}
+.fz .top{display:flex;align-items:center;gap:12px}
+.fz .open{flex:1;display:flex;align-items:center;gap:12px;border:0;background:none;padding:0;text-align:left}
+.fz .e{font-size:28px;width:36px;text-align:center;flex:none}
+.fz .t b{font-size:15px;font-weight:600}.fz .t i{font-style:normal;color:var(--mute);font-size:13px}.fz .t small{display:block;font-size:12px;color:#4C6378;margin-top:2px}
+.tbtn{border:1.5px solid #9CC0E2;background:#fff;color:#1F5F99;border-radius:10px;height:44px;padding:0 14px;font-size:13px;font-weight:600;flex:none}
+.bar{margin-top:10px;height:6px;border-radius:3px;background:#E3ECF4;overflow:hidden}.bar i{display:block;height:100%;border-radius:3px;background:#4F94D4}
+.fzb{display:flex;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px}
+.fzb b{color:#1F5F99}.fzb span{color:var(--mute)}
+.warn{margin-top:12px;background:#FFF4E8;border:1px solid #F5CFA8;border-radius:14px;padding:14px 16px}
+.warn b{font-size:15px;color:#8A410B}.warn p{font-size:13px;line-height:19px;color:#5A3A1C;margin:4px 0 0}
+.warn .two{gap:8px;margin-top:12px}.warn .two button{flex:1;height:44px;border-radius:12px;font-size:14px;font-weight:600}
+.blue{margin-top:12px;background:#DCEBFA;color:#1F4E7A;border-radius:12px;padding:10px 12px;font-size:13px;line-height:18px}
+.tog{display:flex;background:#EEF2F5;border-radius:12px;padding:4px}
+.tog button{flex:1;height:40px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:500;color:#4A5863}
+.tog button.on{background:#fff;color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(20,40,60,.12)}
+.pic{display:flex;align-items:center;gap:10px}
+.pic .big{font-size:36px;width:56px;height:56px;border-radius:16px;background:#F1F5F2;display:flex;align-items:center;justify-content:center;flex:none}
+.pics{padding:0;gap:6px;align-items:center}.pics:after{width:4px}
+.pk{flex:none;width:44px;height:44px;border-radius:12px;border:1.5px solid #D5DEE5;background:#fff;font-size:24px;padding:0}
+.pk.on{border-color:var(--acc);background:#E3EFFA}
+.aist{font-size:13px;color:var(--mute);margin-top:8px;min-height:20px}
+.link{border:0;background:none;padding:6px 0;color:var(--acc);font-weight:600;font-size:13px}
+.bk{height:36px;border:0;border-radius:18px;background:rgba(255,255,255,.8);box-shadow:0 1px 2px rgba(20,40,60,.12);display:flex;align-items:center;gap:6px;padding:0 12px;font-size:13px;font-weight:600;color:#3A4853}
+.ta{height:110px;padding:10px 14px;font-size:13px;resize:vertical;font-family:ui-monospace,Menlo,monospace}
+.soon{padding:40px 24px;text-align:center;color:var(--mute)}
+.soon b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(23,34,43,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}.scrim.anim{animation:fade .18s}
+.sheet{width:100%;max-width:480px;max-height:88dvh;background:#fff;border-radius:24px 24px 0 0;padding:10px 18px calc(22px + env(safe-area-inset-bottom));display:flex;flex-direction:column}.anim .sheet{animation:up .22s ease-out}
+.grab{width:40px;height:5px;border-radius:3px;background:#D5DEE5;margin:0 auto 12px;flex:none}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:12px;flex:none}
+h2{margin:0;font-size:20px;font-weight:700}
+.sub{font-size:13px;color:var(--mute)}
+.btn2{height:44px;padding:0 16px;border:0;border-radius:12px;background:#EEF2F5;font-size:14px;font-weight:600;color:#3A4853}
+.scroll{overflow-y:auto;-webkit-overflow-scrolling:touch}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.cell{background:#F4F7F9;border:0;border-radius:14px;padding:10px 4px 8px;display:flex;flex-direction:column;align-items:center;gap:3px}
+.cell .e{font-size:28px;line-height:34px}
+.cell .n{font-size:12px;font-weight:600;text-align:center;line-height:14px;overflow-wrap:anywhere}
+.cell .badge{margin-top:0}
+.form{display:flex;flex-direction:column;gap:20px;padding-bottom:6px}
+label,.lab{display:block;font-size:13px;font-weight:600;color:#3A4853;margin-bottom:8px}
+.inp{width:100%;height:48px;border:1.5px solid #CBD5DD;border-radius:12px;padding:0 14px;font-size:16px;background:#fff}
+.inp:focus{border-color:var(--acc);outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:40px;padding:0 13px;border-radius:20px;border:1.5px solid #D5DEE5;background:#fff;color:#3A4853;font-size:14px;font-weight:500}
+.chip.on{border-color:var(--acc);background:#E3EFFA;color:#1F5F99;font-weight:600}
+.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick .chip{height:34px;font-size:13px}
+.note{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--mute)}
+.note .badge{font-size:12px;padding:3px 8px;margin:0}
+.two{display:flex;gap:16px}.two>div{flex:1}
+.step{display:flex;align-items:center;height:48px;border:1.5px solid #CBD5DD;border-radius:12px;overflow:hidden}
+.step button{width:48px;height:100%;border:0;background:#F4F7F9;font-size:22px;color:#3A4853}
+.step span{flex:1;text-align:center;font-weight:600}
+.plain{height:48px;display:flex;align-items:center;font-size:15px;color:var(--mute)}
+.primary{height:54px;border:0;border-radius:14px;background:var(--acc);color:#fff;font-size:16px;font-weight:600;width:100%;flex:none;margin-top:14px}
+.err{color:#8E3532;font-size:13px;margin-top:6px}
+.ihead{display:flex;align-items:center;gap:14px}
+.ihead .e{font-size:40px;width:56px;height:56px;border-radius:16px;background:#F1F5F2;display:flex;align-items:center;justify-content:center;flex:none}
+.ihead .badge{font-size:12px;padding:3px 8px;margin:0}
+.acts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:18px}
+.acts button{height:52px;border:0;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;font-size:15px;font-weight:600}
+.list{margin-top:10px;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.list button{height:52px;border:0;border-bottom:1px solid var(--line);background:#fff;display:flex;align-items:center;gap:12px;padding:0 16px;font-size:15px;font-weight:500;text-align:left}
+.list button:last-child{border-bottom:0}
+.toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));background:#17222B;color:#fff;border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:12px;font-size:14px;z-index:30;width:max-content;max-width:calc(100% - 32px);box-shadow:0 8px 20px rgba(0,0,0,.25)}
+.toast button{height:40px;border:0;border-radius:10px;background:#2F4352;color:#BFE0FF;font-weight:600;padding:0 14px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}@keyframes fade{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.scrim,.sheet{animation:none}}
+@media(max-width:360px){.it{width:46px}.it .e{font-size:28px}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><small id="today"></small><h1 id="title">My fridge</h1></div>
+    <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><button class="bk" id="bk" aria-label="Backup and restore"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Backup</button><div class="count" id="count"></div></div>
+  </header>
+  <main id="main"></main>
+</div>
+<button class="fab" id="fab" aria-label="Add item"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<nav>
+  <button class="on" data-tab="fridge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 9h14M9 5v2M9 12v4"/></svg>Fridge</button>
+  <button data-tab="freezer"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M20 7L4 17M9 3l3 3 3-3M9 21l3-3 3 3"/></svg>Freezer</button>
+</nav>
+<div id="layer"></div>
+<div id="toastbox"></div>
+<script>
+{
+const CATS=[['🧀','Dairy'],['🍗','Meat & fish'],['🥕','Vegetables'],['🍎','Fruit'],['🧃','Drinks'],['🍝','Leftovers'],['🫙','Other']];
+const PLACES=[['top','Top shelf'],['middle','Middle shelf'],['bottom','Bottom shelf'],['drawer','Vegetable drawer'],['d1','Butter & eggs'],['d2','Jars & sauces'],['d3','Bottles']];
+const PNAME=Object.fromEntries(PLACES);
+const DEFPLACE={'Dairy':'top','Meat & fish':'bottom','Vegetables':'drawer','Fruit':'drawer','Drinks':'d3','Leftovers':'middle','Other':'middle'};
+// Freezer: months of best quality by category, with a few common foods that differ
+const BEST={'Dairy':3,'Meat & fish':6,'Vegetables':8,'Fruit':10,'Drinks':6,'Leftovers':3,'Other':3};
+const BEST_NAME=[['mince',4],['ground',4],['chicken',9],['turkey',9],['salmon',3],['bacon',1],['sausage',2],['ice cream',2],['bread',3],['butter',9],['cheese',6],['berr',10],['peas',8]];
+// After thawing: days to use it, by category
+const THAW={'Meat & fish':[1,'Use within 1–2 days.'],'Leftovers':[3,'Use within 3–4 days.'],'Vegetables':[2,'Use within 1–2 days.'],'Fruit':[2,'Use within 1–2 days.'],'Dairy':[3,'Use within 2–3 days.'],'Drinks':[3,'Use within 2–3 days.'],'Other':[3,'Use within 2–3 days.']};
+const EMO=[['champagne','🍾'],['prosecco','🍾'],['sprite','🥤'],['fanta','🥤'],['7up','🥤'],['coke','🥤'],['pepsi','🥤'],['lemonade','🍋'],['smoothie','🥤'],['iced tea','🧋'],['bubble tea','🧋'],['coffee','☕'],['tea','🍵'],['sake','🍶'],['cider','🍺'],['ice cream','🍨'],['sour cream','🥛'],['cream cheese','🧀'],['cream','🥛'],['kefir','🥛'],['mozzarella','🧀'],['feta','🧀'],['parmesan','🧀'],['eggplant','🍆'],['aubergine','🍆'],['sweet potato','🍠'],['chili sauce','🌶️'],['chili pepper','🌶️'],['jalape','🌶️'],['hamburger','🍔'],['burger','🍔'],['steak','🥩'],['tuna','🐟'],['cod','🐟'],['crab','🦀'],['lobster','🦞'],['squid','🦑'],['oyster','🦪'],['meatball','🧆'],['falafel','🧆'],['olive','🫒'],['ginger','🫚'],['coconut','🥥'],['cherr','🍒'],['peach','🍑'],['watermelon','🍉'],['bagel','🥯'],['croissant','🥐'],['pancake','🥞'],['waffle','🧇'],['burrito','🌯'],['wrap','🌯'],['taco','🌮'],['sandwich','🥪'],['sushi','🍣'],['noodle','🍜'],['honey','🍯'],['beans','🫘'],['nut','🥜'],['cookie','🍪'],['donut','🍩'],['pudding','🍮'],['custard','🍮'],['pretzel','🥨'],['fries','🍟'],['popcorn','🍿'],['ice cube','🧊'],['milk','🥛'],['yog','🥛'],['ice cream','🍨'],['cheese','🧀'],['chedd','🧀'],['brie','🧀'],['butter','🧈'],['egg','🥚'],['chicken','🍗'],['salmon','🐟'],['fish','🐟'],['steak','🥩'],['beef','🥩'],['mince','🥩'],['pork','🥩'],['bacon','🥓'],['ham','🥓'],['sausage','🌭'],['salami','🍖'],['shrimp','🦐'],['prawn','🦐'],['carrot','🥕'],['spinach','🥬'],['lettuce','🥬'],['salad','🥗'],['cucumber','🥒'],['pickle','🥒'],['pepper','🫑'],['broccoli','🥦'],['tomato','🍅'],['onion','🧅'],['garlic','🧄'],['potato','🥔'],['mushroom','🍄'],['corn','🌽'],['peas','🫛'],['avocado','🥑'],['apple','🍎'],['pear','🍐'],['banana','🍌'],['lemon','🍋'],['lime','🍋'],['orange juice','🧃'],['juice','🧃'],['orange','🍊'],['grape','🍇'],['strawb','🍓'],['blueb','🫐'],['berr','🍓'],['mango','🥭'],['melon','🍈'],['pineapple','🍍'],['kiwi','🥝'],['cake','🍰'],['pie','🥧'],['pizza','🍕'],['lasagn','🍝'],['pasta','🍝'],['chili','🍲'],['stew','🍲'],['curry','🍛'],['rice','🍚'],['soup','🍜'],['dumpling','🥟'],['chocolate','🍫'],['jam','🫙'],['pesto','🫙'],['hummus','🥣'],['ketchup','🧴'],['sauce','🥫'],['wine','🍷'],['beer','🍺'],['soda','🥤'],['cola','🥤'],['water','💧'],['bread','🍞'],['bun','🍞'],['tofu','🧊']];
+const PICKS={'Dairy':['🥛','🧀','🧈','🥚','🍦'],'Meat & fish':['🍗','🥩','🥓','🌭','🐟','🦐','🍖'],'Vegetables':['🥕','🥬','🥦','🫑','🍅','🥒','🧅','🥔','🍄','🌽','🫛'],'Fruit':['🍎','🍐','🍌','🍓','🫐','🍇','🍋','🍊','🥝','🍉'],'Drinks':['🥤','🧃','🥛','🍷','🍺','🍾','🧋','💧'],'Leftovers':['🍝','🍛','🍲','🍜','🍕','🥘','🍱','🥗'],'Other':['🫙','🥫','🧴','🍫','🍰','🥣','🍯','🥜']};
+const CATEMO=Object.fromEntries(CATS.map(([e,n])=>[n,e]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d};
+const plus=n=>{const d=today();d.setDate(d.getDate()+n);return ymd(d)};
+const diff=s=>Math.round((parse(s)-today())/864e5);
+const daysLeft=diff;
+const tone=d=>d<0?'r':d<=3?'o':d<=7?'y':'g';
+const lbl=d=>d<0?'Exp.':d===0?'Today':d>=60?Math.round(d/30)+' mo':d+'d';
+const lbl2=d=>d<0?'Expired':d===0?'Today':d===1?'1 day':d>=60?Math.round(d/30)+' months':d+' days';
+const long=d=>d<0?(d===-1?'Expired yesterday':'Expired '+(-d)+' days ago'):d===0?'Expires today':d===1?'1 day left':d+' days left';
+const fmt=s=>parse(s).toLocaleDateString(undefined,{weekday:'short',day:'numeric',month:'short'});
+const fmtM=d=>d.toLocaleDateString(undefined,{month:'short',year:'numeric'});
+const ago=s=>{const n=-diff(s);return n<=0?'today':n===1?'yesterday':n<14?n+' days ago':n<60?Math.round(n/7)+' weeks ago':Math.round(n/30)+' months ago'};
+const guessEmoji=(name,cat)=>{const n=name.toLowerCase();const hit=EMO.find(([k])=>n.includes(k));return hit?hit[1]:CATEMO[cat]};
+const bestMonths=i=>{const n=i.name.toLowerCase();const hit=BEST_NAME.find(([k])=>n.includes(k));return hit?hit[1]:BEST[i.cat]};
+const bestInfo=i=>{const m=bestMonths(i),f=parse(i.frozen),end=new Date(f);end.setMonth(end.getMonth()+m);
+  const total=(end-f)/864e5,used=(today()-f)/864e5,frac=Math.max(0,Math.min(1,used/total)),left=Math.round((end-today())/864e5);
+  return {m,end,frac,left,past:left<0,text:left<0?'Past best quality, still safe':left<45?'Best within '+Math.max(left,0)+' days':'Best until '+fmtM(end)}};
+const AI={ok:false,fn:null,cache:{}};
+try{window.claude&&window.claude.use&&window.claude.use('sample').then(x=>{if(x){AI.fn=x;AI.ok=true;refreshPic()}}).catch(()=>{})}catch(e){}
+async function askEmoji(){
+  if(!AI.fn||!sheet||sheet.kind!=='form')return;
+  const f=sheet.f,name=f.name.trim();if(!name)return;
+  const key=name.toLowerCase();
+  if(AI.cache[key]){applyAI(AI.cache[key],key);return}
+  sheet.aiState='busy';sheet.aiFor=key;refreshPic();
+  try{
+    const prompt=`You pick emoji for a fridge app. The user typed this grocery item name: ${JSON.stringify(name)} (category: ${f.cat}). Brand names count: think about what the product physically is (for example "Sprite" is a soda, so 🥤; "Oatly" is oat milk, so 🥛). Reply with JSON only, no other text: {"best":"<one emoji>","more":["<emoji>","<emoji>","<emoji>","<emoji>"]}. Every value must be a single standard emoji. "more" lists other good choices, most fitting first.`;
+    let v;
+    if(AI.fn.json)v=await AI.fn.json(prompt,{modelTier:'quick'});
+    else{const r=await AI.fn(prompt,{modelTier:'quick'});v=JSON.parse((r.text.match(/\{[\s\S]*\}/)||['{}'])[0])}
+    const ok=x=>typeof x==='string'&&x.length>0&&x.length<=16&&/\p{Extended_Pictographic}/u.test(x)&&!/[<>&"']/.test(x);
+    const list=[v&&v.best,...((v&&Array.isArray(v.more))?v.more:[])].filter(ok);
+    if(!list.length)throw new Error('none');
+    AI.cache[key]=list;applyAI(list,key);
+  }catch(e){if(sheet&&sheet.kind==='form'&&sheet.aiFor===key){sheet.aiState='fail';refreshPic()}}
+}
+function applyAI(list,key){
+  if(!sheet||sheet.kind!=='form'||sheet.f.name.trim().toLowerCase()!==key)return;
+  sheet.ai=list;sheet.aiState='done';
+  if(!sheet.f.emojiSet){sheet.f.emoji=list[0];sheet.f.emojiSet=true;sheet.f.emojiAuto=true}
+  refreshPic();
+}
+const isRaw=i=>i.cat==='Meat & fish';
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const mk=(name,cat,place,d,qty=1,added=-2,extra={})=>({id:newId(),name,cat,place,exp:plus(d),qty,added:plus(added),emoji:guessEmoji(name,cat),zone:'fridge',frozen:'',thawed:false,...extra});
+const fz=(name,cat,daysAgo,qty=1,place)=>({id:newId(),name,cat,place:place||DEFPLACE[cat],exp:'',qty,added:plus(-daysAgo),emoji:guessEmoji(name,cat),zone:'freezer',frozen:plus(-daysAgo),thawed:false});
+// Sample food, only added when the person taps "Try it with sample food"
+const samples=()=>[
+  mk('Cheddar','Dairy','top',21),mk('Greek yogurt','Dairy','top',5),mk('Ham','Meat & fish','top',4),mk('Hummus','Other','top',3),
+  mk('Lasagna','Leftovers','middle',2),mk('Strawberries','Fruit','middle',3),mk('Chocolate','Other','middle',60),mk('Curry','Leftovers','middle',1),
+  mk('Chicken','Meat & fish','bottom',0),mk('Salmon','Meat & fish','bottom',1,2,-1,{thawed:true}),mk('Sausages','Meat & fish','bottom',9),
+  mk('Spinach','Vegetables','drawer',-1),mk('Carrots','Vegetables','drawer',12),mk('Peppers','Vegetables','drawer',5,3),mk('Apples','Fruit','drawer',18,6),mk('Broccoli','Vegetables','drawer',4),
+  mk('Butter','Dairy','d1',34),mk('Eggs','Dairy','d1',16,10),mk('Tomato sauce','Other','d2',4),mk('Jam','Other','d2',90),
+  mk('Milk','Drinks','d3',2),mk('Orange juice','Drinks','d3',9),
+  fz('Minced beef','Meat & fish',12),fz('Chili con carne','Leftovers',35,2),fz('Peas','Vegetables',60),fz('Ice cream','Other',21)
+];
+let items=[];
+// ---------- Saving ----------
+// Items are saved privately for the signed-in person (one document each), so they follow them to any device.
+// If the page can't reach that storage, it falls back to this browser only.
+const LKEY='myfridge-items-v1';
+const SYNC={mode:'',loaded:false,db:null,base:'',saved:{},pending:0,later:null,failed:false};
+const DATE=/^\d{4}-\d{2}-\d{2}$/;
+const clean=(id,d)=>{if(!d||typeof d!=='object'||typeof d.name!=='string')return null;
+  const str=(v,n)=>typeof v==='string'?v.slice(0,n):'';
+  const cat=CATS.some(c=>c[1]===d.cat)?d.cat:'Other',place=PNAME[d.place]?d.place:DEFPLACE[cat];
+  const zone=d.zone==='freezer'?'freezer':'fridge';
+  const it={id:String(id),name:str(d.name,80)||'Item',cat,place,exp:DATE.test(d.exp)?d.exp:'',qty:Math.max(1,Math.min(99,parseInt(d.qty)||1)),
+    added:DATE.test(d.added)?d.added:ymd(today()),emoji:str(d.emoji,16).replace(/[<>&"']/g,'')||CATEMO[cat],zone,frozen:DATE.test(d.frozen)?d.frozen:'',thawed:!!d.thawed};
+  if(zone==='fridge'&&!it.exp)it.exp=ymd(today());if(zone==='freezer'&&!it.frozen)it.frozen=it.added;return it};
+const toDoc=i=>({name:i.name,cat:i.cat,place:i.place,exp:i.exp,qty:i.qty,added:i.added,emoji:i.emoji,zone:i.zone,frozen:i.frozen,thawed:!!i.thawed});
+function sync(){
+  if(!SYNC.loaded)return;
+  if(SYNC.mode==='local'){try{localStorage.setItem(LKEY,JSON.stringify(items.map(i=>({id:i.id,...toDoc(i)}))))}catch(e){}return}
+  const now={};items.forEach(i=>now[i.id]=JSON.stringify(toDoc(i)));
+  const jobs=[];
+  for(const id in now)if(SYNC.saved[id]!==now[id])jobs.push(['set',id,now[id]]);
+  for(const id in SYNC.saved)if(!(id in now))jobs.push(['del',id]);
+  jobs.forEach(([op,id,json])=>{
+    if(op==='set')SYNC.saved[id]=json;else delete SYNC.saved[id];
+    SYNC.pending++;showSync();
+    const ref=SYNC.db.doc(SYNC.base+'/'+id);
+    Promise.resolve().then(()=>op==='set'?ref.set(JSON.parse(json)):ref.delete())
+      .then(()=>{SYNC.failed=false},()=>{SYNC.failed=true;if(op==='set')delete SYNC.saved[id];else SYNC.saved[id]='?'})
+      .finally(()=>{SYNC.pending--;showSync();if(!SYNC.pending&&SYNC.later){const s=SYNC.later;SYNC.later=null;applySnap(s)}});
+  });
+}
+function showSync(){
+  const n=(tab==='fridge'?fridge():freezer()).length;
+  const st=!SYNC.loaded?'':SYNC.mode==='local'?' · saved on this phone':SYNC.pending?' · saving…':SYNC.failed?' · not saved':' · saved';
+  $('count').textContent=SYNC.loaded?n+(n===1?' item':' items')+st:'';
+}
+function applySnap(snap){
+  if(SYNC.pending){SYNC.later=snap;return}
+  const list=[],saved={};
+  (snap.docs||[]).forEach(d=>{const it=clean(d.id,typeof d.data==='function'?d.data():d.data);if(it){list.push(it);saved[it.id]=JSON.stringify(toDoc(it))}});
+  const fromCache=!!(snap.metadata&&snap.metadata.fromCache);
+  if(!SYNC.loaded&&fromCache&&!list.length)return; // an empty cached answer doesn't mean nothing is stored
+  items=list;SYNC.saved=saved;
+  const first=!SYNC.loaded;SYNC.loaded=true;
+  if(sheet&&sheet.kind==='form'&&!first)render(false);else render();
+}
+function useLocal(){
+  SYNC.mode='local';
+  try{const raw=JSON.parse(localStorage.getItem(LKEY)||'[]');items=(Array.isArray(raw)?raw:[]).map(d=>clean(d&&d.id||newId(),d)).filter(Boolean)}catch(e){items=[]}
+  SYNC.loaded=true;render();
+}
+// Saving: on this phone only (browser storage). Once, on first open, food saved earlier to the Claude account is moved here.
+async function start(){
+  let had=null;try{had=localStorage.getItem(LKEY)}catch(e){}
+  useLocal();
+  if(had!==null||!window.claude||!window.claude.use)return;
+  try{
+    const [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]);
+    const uid=user&&await user.id();if(!db||!uid)return;
+    const snap=await db.collection('data/users/'+uid).get();
+    const have=new Set(items.map(i=>i.id));
+    const found=(snap.docs||[]).map(d=>clean(d.id,typeof d.data==='function'?d.data():d.data)).filter(i=>i&&!have.has(i.id));
+    if(found.length){items=items.concat(found);render();toast(`Moved ${found.length} saved item${found.length===1?'':'s'} to this phone`)}
+  }catch(e){}
+}
+// ---------- Backup ----------
+const BKEY='myfridge-lastbackup';
+const backupText=()=>JSON.stringify({app:'my-fridge',version:1,saved:new Date().toISOString(),items:items.map(i=>({id:i.id,...toDoc(i)}))});
+function parseBackup(txt){
+  let v;try{v=JSON.parse(txt.trim())}catch(e){return null}
+  const arr=Array.isArray(v)?v:v&&Array.isArray(v.items)?v.items:null;if(!arr)return null;
+  return arr.map(d=>clean(d&&d.id||newId(),d)).filter(Boolean);
+}
+function backupSheet(){
+  const last=store.get(BKEY,'');const r=sheet.restore;
+  return `<div class="shead"><div><h2>Backup</h2><div class="sub">${items.length} items saved on this phone${last?' · last backup '+esc(fmt(last)):''}</div></div><button class="btn2" data-close>Done</button></div>
+  <div class="scroll form">
+    <div><span class="lab">Make a backup</span><p class="sub" style="margin:0 0 10px">Copies your whole fridge and freezer as text. Paste it somewhere safe, like a note or an email to yourself.</p>
+      <button class="primary" style="margin:0" data-copy>Copy backup</button>
+      ${sheet.copied===false?`<p class="sub">Copying was blocked. Select all the text below and copy it yourself:</p><textarea class="inp ta" readonly>${esc(backupText())}</textarea>`:sheet.copied?'<p class="sub" style="color:#1D6337;font-weight:600">Copied. Now paste it somewhere safe.</p>':''}</div>
+    <div><label for="rtext">Restore from a backup</label><p class="sub" style="margin:0 0 10px">Paste a backup here. It replaces everything currently in the app.</p>
+      <textarea class="inp ta" id="rtext" placeholder="Paste backup text">${esc(sheet.rtext||'')}</textarea>
+      ${r==='bad'?'<div class="err">That doesn’t look like a backup from this app.</div>':r==='empty'?'<div class="err">That backup has no items in it.</div>':''}
+      ${Array.isArray(r)?`<div class="warn"><b>Replace your ${items.length} items with ${r.length} from the backup?</b><div class="two"><button data-restore="no" style="border:0;background:#EEF2F5;color:#3A4853">Cancel</button><button data-restore="yes" style="border:0;background:var(--acc);color:#fff">Replace</button></div></div>`
+        :`<button class="btn2" style="margin-top:10px;width:100%" data-restore="check">Restore</button>`}</div>
+  </div>`;
+}
+const store={get(k,d){try{return localStorage.getItem(k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let tab='fridge',view=store.get('fridge-view','fridge'),sheet=null,undo=null,toastT=0;
+const $=id=>document.getElementById(id);
+const fridge=()=>items.filter(i=>i.zone==='fridge');
+const freezer=()=>items.filter(i=>i.zone==='freezer');
+const sorted=list=>[...list].sort((a,b)=>a.exp<b.exp?-1:a.exp>b.exp?1:a.name.localeCompare(b.name));
+const inPlace=p=>sorted(fridge().filter(i=>i.place===p));
+const badge=i=>{const d=daysLeft(i.exp);return `<span class="badge ${tone(d)}">${lbl(d)}</span>`};
+const badge2=i=>{const d=daysLeft(i.exp);return `<span class="badge ${tone(d)}">${lbl2(d)}</span>`};
+const tile=i=>`<button class="it" data-item="${i.id}" aria-label="${esc(i.name)}, ${esc(long(daysLeft(i.exp)))}"><span class="e">${i.emoji}</span>${i.qty>1?`<span class="q">×${i.qty}</span>`:''}${badge(i)}</button>`;
+const row=(p,empty)=>{const l=inPlace(p);return `<div class="row">${l.length?l.map(tile).join(''):`<span class="empty">${empty}</span>`}</div>`};
+const qtyTxt=i=>i.qty>1?'×'+i.qty:'';
+
+function renderFridge(){
+  const shelves=['top','middle','bottom'].map(p=>`<div class="shelf">
+    <button class="tag" data-open="${p}">${PNAME[p]} · ${inPlace(p).length} ›</button>
+    ${row(p,'Empty shelf')}<div class="fade"></div><div class="glass1"></div><div class="glass2"></div></div>`).join('');
+  const door=['d1','d2','d3'].map(p=>`<div class="bin">${row(p,'')}<button class="binf" data-open="${p}">${PNAME[p]} · ${inPlace(p).length}</button></div>`).join('');
+  return `<div class="fridge">
+    <div class="body"><div class="inside"><div class="lamp"></div>${shelves}
+      <div class="drawer">${row('drawer','')}<button class="dfront" data-open="drawer"><i></i>Vegetable drawer · ${inPlace('drawer').length} ›</button></div>
+    </div></div>
+    <div class="doorwrap"><div class="door">${door}</div></div>
+  </div>
+  <div class="hint">Swipe a shelf sideways to see more. Tap its name to see everything on it.</div>`;
+}
+function summary(){
+  const ds=fridge().map(i=>daysLeft(i.exp));
+  const soon=ds.filter(d=>d>=0&&d<=3).length,exp=ds.filter(d=>d<0).length,ok=ds.length-soon-exp;
+  return `<div class="sum"><div class="o"><b>${soon}</b><span>within 3 days</span></div><div class="r"><b>${exp}</b><span>expired</span></div><div class="g"><b>${ok}</b><span>all good</span></div></div>`;
+}
+function renderByType(){
+  const g=CATS.map(([e,n])=>[n,sorted(fridge().filter(i=>i.cat===n))]).filter(([,l])=>l.length);
+  if(!g.length)return '<div class="soon"><b>Your fridge is empty</b>Tap + to add something.</div>';
+  return summary()+`<div class="groups">${g.map(([n,l])=>`<div class="gh">${esc(n)}<span>${l.length} item${l.length===1?'':'s'}</span></div>
+    <div class="grid">${l.map(i=>`<button class="card" data-item="${i.id}">${i.thawed?'<span class="thaw">thawed</span>':''}<span class="e">${i.emoji}</span><span class="n">${esc(i.name)}</span><span class="m">${qtyTxt(i)||'&nbsp;'}</span>${badge2(i)}</button>`).join('')}</div><div class="gl"></div>`).join('')}</div>`;
+}
+function renderSoon(){
+  const l=sorted(fridge());
+  if(!l.length)return '<div class="soon"><b>Your fridge is empty</b>Tap + to add something.</div>';
+  return summary()+`<div class="rows">${l.map(i=>`<button class="rowi" data-item="${i.id}"><span class="e">${i.emoji}</span><span class="t"><b>${esc(i.name)}</b> <i>${qtyTxt(i)}</i><small>${esc(i.cat)} · ${esc(PNAME[i.place])}${i.thawed?(isRaw(i)?' · thawed, don’t refreeze':' · thawed'):''}</small></span>${badge2(i)}</button>`).join('')}</div>`;
+}
+function renderFreezer(){
+  const l=freezer().map(i=>({i,b:bestInfo(i)})).sort((a,b)=>a.b.left-b.b.left);
+  return `<div class="info"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;margin-top:1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg><div>Frozen food stays safe. The time shown is how long it keeps its <b>best quality</b>, based on the type of food.</div></div>
+  ${l.length?`<div class="rows">${l.map(({i,b})=>`<div class="fz"><div class="top"><button class="open" data-item="${i.id}"><span class="e">${i.emoji}</span><span class="t"><b>${esc(i.name)}</b> <i>${qtyTxt(i)}</i><small>Frozen ${ago(i.frozen)}</small></span></button><button class="tbtn" data-thaw="${i.id}">Thaw</button></div>
+    <div class="bar"><i style="width:${Math.round(b.frac*100)}%;${b.past?'background:#8A9AA8':''}"></i></div>
+    <div class="fzb"><b style="${b.past?'color:var(--mute)':''}">${b.text}</b><span>${esc(i.cat)} · ~${b.m} mo</span></div></div>`).join('')}</div>`:'<div class="soon"><b>The freezer is empty</b>Tap + to freeze something, or move food here from the fridge.</div>'}`;
+}
+function render(withSheet=true){
+  const t=new Date();
+  sync();
+  $('today').textContent=t.toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.body.classList.toggle('ice',tab==='freezer');
+  if(tab==='fridge'){
+    $('title').textContent='My fridge';
+    if(!SYNC.loaded){$('fab').style.display='none';$('main').innerHTML=`<div class="soon"><b>${SYNC.error?'Couldn’t load your fridge':'Opening your fridge…'}</b>${SYNC.error||SYNC.slow?'Check your internet connection, then open the app again.':''}</div>`;showSync();if(withSheet)renderSheet();return}
+    $('fab').style.display='flex';
+    $('main').innerHTML=(items.length?'':`<div class="info" style="display:block"><b>Your fridge is empty.</b> Tap + to add what you bought.<br><button class="link" data-samples>Or try it with sample food</button></div>`)+`<div class="seg" role="tablist">${[['fridge','Fridge view'],['type','By food type'],['soon','Soonest first']].map(([k,t])=>`<button class="${view===k?'on':''}" data-view="${k}" role="tab" aria-selected="${view===k}">${t}</button>`).join('')}</div>`+(view==='type'?renderByType():view==='soon'?renderSoon():renderFridge());
+  } else {
+    $('title').textContent='Freezer';$('fab').style.display=SYNC.loaded?'flex':'none';
+    $('main').innerHTML=SYNC.loaded?renderFreezer():'<div class="soon"><b>Opening your freezer…</b></div>';
+  }
+  showSync();
+  if(withSheet)renderSheet();
+}
+
+const ICO={
+  check:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>',
+  bin:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  snow:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M4 7l16 10M20 7L4 17"/></svg>',
+  sun:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></svg>',
+  pen:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/></svg>',
+  x:'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+};
+function itemSheet(i){
+  const inF=i.zone==='freezer';
+  let head,sub,extra='';
+  if(inF){const b=bestInfo(i);head=`<span class="badge" style="background:#DCEBFA;color:#1F4E7A">${b.past?'Past best':'Frozen'}</span>`;
+    sub=`Frozen ${fmt(i.frozen)} (${ago(i.frozen)}). ${b.past?'It’s past its best quality but still safe to eat.':'Keeps its best quality for about '+b.m+' months, until '+fmtM(b.end)+'.'}`;
+    if(i.thawed&&isRaw(i))extra='<div class="warn"><b>Refrozen after thawing</b><p>Use it soon after you thaw it again.</p></div>';}
+  else{const d=daysLeft(i.exp);head=`<span class="badge ${tone(d)}">${d<0?'Expired':d===0?'Today':lbl(d)}</span>`;
+    sub=`Expiry date: ${fmt(i.exp)} (${long(d).toLowerCase()}) · added ${fmt(i.added)}`;
+    if(i.thawed)extra=`<div class="blue">Thawed from the freezer.${isRaw(i)?' <b>Don’t refreeze</b> raw meat or fish after thawing.':''}</div>`;}
+  const w=sheet.warn;
+  const warn=w?`<div class="warn"><b>${w==='expired'?'This has already expired':'This was thawed raw'}</b><p>${w==='expired'?'Freezing stops the clock but doesn’t make food safe again. It’s best not to freeze expired food.':'Raw meat and fish shouldn’t be frozen again after thawing. Cook it first, then you can freeze it.'}</p>
+    <div class="two"><button data-nowarn style="border:0;background:var(--acc);color:#fff">Keep in fridge</button><button data-freeze="force" style="background:#fff;border:1.5px solid #E0B48A;color:#8A410B">Freeze anyway</button></div></div>`:'';
+  return `<div class="ihead"><div class="e">${i.emoji}</div><div style="flex:1"><h2>${esc(i.name)}</h2><div class="sub">${esc(i.cat)} · ${i.qty} · ${inF?'Freezer':esc(PNAME[i.place])}</div></div>${head}</div>
+    <div class="sub" style="margin-top:12px">${sub}</div>${extra}
+    <div class="acts">
+      <button data-done="eaten" style="background:#DDF3E4;color:#1D6337">${ICO.check}Eaten</button>
+      <button data-done="thrown" style="background:#F1EDE6;color:#5E4A2C">${ICO.bin}Thrown away</button>
+    </div>
+    ${i.qty>1?`<div class="sub" style="margin-top:8px">Eaten and thrown away take one off the ${i.qty}.</div>`:''}
+    ${warn||`<div class="list">
+      ${inF?`<button data-thaw="${i.id}" style="color:#1F5F99">${ICO.sun}Thaw (move to fridge)</button>`:`<button data-freeze="ask" style="color:#1F5F99">${ICO.snow}Move to freezer</button>`}
+      <button data-edit>${ICO.pen}Edit</button>
+      <button data-del style="color:#8E3532">${ICO.x}Delete (added by mistake)</button>
+    </div>`}`;
+}
+function refreshPic(){const el=$('picrow');if(el&&sheet&&sheet.kind==='form')el.outerHTML=pictureRow(sheet.f)}
+function pictureRow(f){
+  const cur=f.emojiSet?f.emoji:guessEmoji(f.name,f.cat);
+  const opts=[...new Set([cur,...(sheet.ai||[]),...(PICKS[f.cat]||[])])].slice(0,12);
+  const st=sheet.aiState;
+  return `<div id="picrow"><span class="lab">Picture</span><div class="pic"><span class="big" aria-label="Chosen picture">${cur}</span>
+    <div class="row pics">${opts.map(e=>`<button type="button" class="pk${e===cur?' on':''}" data-emoji="${esc(e)}" aria-label="Use ${esc(e)}">${esc(e)}</button>`).join('')}</div></div>
+    ${AI.ok?`<div class="aist">${st==='busy'?'Asking Claude for a better match…':st==='done'?'Suggestions from Claude. Tap one to use it.':st==='fail'?'Couldn’t reach Claude. Pick one yourself.':`<button type="button" class="link" data-ai>Ask Claude for a better picture</button>`}</div>`:''}</div>`;
+}
+function formSheet(){
+  const f=sheet.f,inF=f.zone==='freezer',d=f.exp?daysLeft(f.exp):null;
+  const hint=inF?(()=>{const b=bestInfo({...f,frozen:f.frozen||ymd(today())});return `Keeps its best quality for about ${b.m} months in the freezer.`})():'';
+  return `<div class="shead"><h2>${f.id?'Edit item':'Add item'}</h2><button class="btn2" data-close>Cancel</button></div>
+    <form class="scroll form" id="frm" novalidate>
+      <div><label for="fname">Name</label><input class="inp" id="fname" value="${esc(f.name)}" autocomplete="off" placeholder="e.g. Greek yogurt">${sheet.err&&!f.name.trim()?'<div class="err">Give it a name.</div>':''}</div>
+      ${pictureRow(f)}
+      <div><span class="lab">Category</span><div class="chips">${CATS.map(([e,n])=>`<button type="button" class="chip${f.cat===n?' on':''}" data-cat="${esc(n)}">${e} ${esc(n)}</button>`).join('')}</div></div>
+      ${f.id?'':`<div><span class="lab">Store in</span><div class="tog"><button type="button" class="${inF?'':'on'}" data-zone="fridge">Fridge</button><button type="button" class="${inF?'on':''}" data-zone="freezer">Freezer</button></div></div>`}
+      ${inF?`<div class="blue" style="margin-top:0"><b>No expiry date needed.</b> ${hint}</div>
+        ${f.id?`<div><label for="ffrozen">Frozen on</label><input class="inp" id="ffrozen" type="date" value="${f.frozen}"></div>`:''}`:`
+      <div><span class="lab">Where in the fridge?</span><div class="chips">${PLACES.map(([k,n])=>`<button type="button" class="chip${f.place===k?' on':''}" data-place="${k}">${esc(n)}</button>`).join('')}</div></div>
+      <div><label for="fexp">Expiry date</label><input class="inp" id="fexp" type="date" value="${f.exp}">
+        <div class="quick">${[[1,'Tomorrow'],[3,'3 days'],[7,'1 week'],[14,'2 weeks'],[30,'1 month']].map(([n,t])=>`<button type="button" class="chip" data-quick="${n}">${t}</button>`).join('')}</div>
+        ${d===null?(sheet.err?'<div class="err">Pick an expiry date.</div>':''):`<div class="note"><span class="badge ${tone(d)}">${long(d)}</span></div>`}</div>`}
+      <div class="two"><div><span class="lab">Quantity</span><div class="step"><button type="button" data-qty="-1" aria-label="Less">−</button><span>${f.qty}</span><button type="button" data-qty="1" aria-label="More">+</button></div></div>
+        <div><span class="lab">Date added</span><div class="plain">${f.added===ymd(today())?'Today, ':''}${fmt(f.added)}</div></div></div>
+    </form>
+    <button class="primary" data-save>${f.id?'Save changes':inF?'Add to freezer':'Add to fridge'}</button>`;
+}
+function renderSheet(){
+  const L=$('layer');
+  if(!sheet){L.innerHTML='';L.dataset.kind='';return}
+  let html='';const fresh=!L.firstChild||L.dataset.kind!==sheet.kind;L.dataset.kind=sheet.kind;
+  if(sheet.kind==='place'){
+    const l=inPlace(sheet.place);
+    html=`<div class="shead"><div><h2>${PNAME[sheet.place]}</h2><div class="sub">${l.length} item${l.length===1?'':'s'} · soonest first</div></div><button class="btn2" data-close>Done</button></div>
+    <div class="scroll">${l.length?`<div class="grid">${l.map(i=>`<button class="cell" data-item="${i.id}"><span class="e">${i.emoji}</span><span class="n">${esc(i.name)}${i.qty>1?' ×'+i.qty:''}</span>${badge(i)}</button>`).join('')}</div>`:`<p class="sub">Nothing here yet. Tap + to add something.</p>`}</div>`;
+  } else if(sheet.kind==='item'){
+    const i=items.find(x=>x.id===sheet.id);if(!i){sheet=null;return renderSheet()}
+    html=`<div class="scroll">${itemSheet(i)}</div>`;
+  } else if(sheet.kind==='form') html=formSheet();
+  else if(sheet.kind==='backup') html=backupSheet();
+  const keep=document.activeElement&&document.activeElement.id;
+  const pos=L.querySelector('.scroll')?.scrollTop||0;
+  L.innerHTML=`<div class="scrim${fresh?' anim':''}" data-scrim><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${html}</div></div>`;
+  const sc=L.querySelector('.scroll');if(sc&&!fresh)sc.scrollTop=pos;
+  if(keep==='fname'){const el=$('fname');if(el){el.focus();el.setSelectionRange(el.value.length,el.value.length)}}
+}
+
+function openForm(i){
+  sheet={kind:'form',err:false,autoPlace:!i,ai:null,aiState:'',f:i?{...i,emojiSet:true}:{id:0,name:'',cat:'Dairy',place:'top',exp:'',qty:1,added:ymd(today()),zone:tab==='freezer'?'freezer':'fridge',frozen:'',thawed:false}};
+  render();if(!i)setTimeout(()=>$('fname')?.focus(),250);
+}
+function save(){
+  const f=sheet.f;f.name=f.name.trim();
+  const inF=f.zone==='freezer';
+  if(!f.name||(!inF&&!f.exp)){sheet.err=true;renderSheet();return}
+  if(inF&&!f.frozen)f.frozen=ymd(today());
+  if(!f.emojiSet)f.emoji=guessEmoji(f.name,f.cat);
+  if(f.id){items=items.map(x=>x.id===f.id?{...f}:x);toast(`${f.name} updated`)}
+  else{f.id=newId();items.push({...f});toast(inF?`${f.name} added to the freezer`:`${f.name} added to ${PNAME[f.place].toLowerCase()}`)}
+  sheet=null;render();
+}
+function toast(msg,undoFn,small){
+  undo=undoFn||null;clearTimeout(toastT);
+  $('toastbox').innerHTML=`<div class="toast" role="status" style="${undoFn?'':'padding-right:16px'}"><span>${esc(msg)}${small?`<br><span style="color:#C9D6E2;font-size:13px">${esc(small)}</span>`:''}</span>${undoFn?'<button data-undo>Undo</button>':''}</div>`;
+  toastT=setTimeout(()=>{$('toastbox').innerHTML='';undo=null},undoFn?7000:2500);
+}
+const snapshot=()=>items.map(x=>({...x}));
+function finish(kind){
+  const i=items.find(x=>x.id===sheet.id);if(!i)return;
+  const before=snapshot();
+  if(i.qty>1)i.qty--;else items=items.filter(x=>x!==i);
+  sheet=null;render();
+  toast(`${i.name}: ${kind==='eaten'?'marked eaten':'thrown away'}`,()=>{items=before;render()});
+}
+function freeze(force){
+  const i=items.find(x=>x.id===sheet.id);if(!i)return;
+  if(!force){
+    if(daysLeft(i.exp)<0){sheet.warn='expired';renderSheet();return}
+    if(i.thawed&&isRaw(i)){sheet.warn='thawed';renderSheet();return}
+  }
+  const before=snapshot();
+  i.zone='freezer';i.frozen=ymd(today());i.exp='';
+  sheet=null;render();
+  toast(`${i.name} moved to the freezer`,()=>{items=before;render()},`Best quality for about ${bestMonths(i)} months`);
+}
+function thaw(id){
+  const i=items.find(x=>x.id===id);if(!i)return;
+  const before=snapshot();
+  const [days,txt]=THAW[i.cat]||THAW.Other;
+  i.zone='fridge';i.exp=plus(days);i.thawed=true;i.frozen='';
+  if(isRaw(i))i.place='bottom';
+  sheet=null;render();
+  toast(`${i.name} moved to the fridge`,()=>{items=before;render()},txt+(isRaw(i)?' Don’t refreeze.':''));
+}
+
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button,[data-scrim]');if(!t)return;
+  if(t.dataset.scrim!==undefined){if(e.target===t){sheet=null;renderSheet()}return}
+  if(t.dataset.tab){tab=t.dataset.tab;sheet=null;render();scrollTo(0,0);return}
+  if(t.dataset.view){view=t.dataset.view;store.set('fridge-view',view);render();return}
+  if(t.id==='bk'){sheet={kind:'backup'};renderSheet();return}
+  if(t.dataset.copy!==undefined){const txt=backupText();const ok=()=>{store.set(BKEY,ymd(today()));sheet.copied=true;renderSheet()};
+    try{navigator.clipboard.writeText(txt).then(ok,()=>{sheet.copied=false;renderSheet()})}catch(e){sheet.copied=false;renderSheet()}return}
+  if(t.dataset.restore){const v=t.dataset.restore;
+    if(v==='check'){sheet.rtext=($('rtext')||{}).value||'';const r=parseBackup(sheet.rtext);sheet.restore=r?(r.length?r:'empty'):'bad';renderSheet()}
+    else if(v==='no'){sheet.restore=null;renderSheet()}
+    else if(v==='yes'&&Array.isArray(sheet.restore)){const before=snapshot();items=sheet.restore;sheet=null;render();toast(`Restored ${items.length} items`,()=>{items=before;render()})}
+    return}
+  if(t.id==='fab'){if(SYNC.loaded)openForm(null);return}
+  if(t.dataset.open){sheet={kind:'place',place:t.dataset.open};renderSheet();return}
+  if(t.dataset.thaw){thaw(t.dataset.thaw);return}
+  if(t.dataset.samples!==undefined){items=items.concat(samples());render();toast('Sample food added. Delete items any time.');return}
+  if(t.dataset.item){sheet={kind:'item',id:t.dataset.item};renderSheet();return}
+  if(t.dataset.close!==undefined){sheet=null;renderSheet();return}
+  if(t.dataset.undo!==undefined){if(undo)undo();undo=null;$('toastbox').innerHTML='';return}
+  if(t.dataset.done){finish(t.dataset.done);return}
+  if(t.dataset.freeze){freeze(t.dataset.freeze==='force');return}
+  if(t.dataset.nowarn!==undefined){sheet.warn=null;renderSheet();return}
+  if(t.dataset.edit!==undefined){openForm(items.find(x=>x.id===sheet.id));return}
+  if(t.dataset.del!==undefined){const i=items.find(x=>x.id===sheet.id);const before=snapshot();items=items.filter(x=>x!==i);sheet=null;render();toast(`${i.name} deleted`,()=>{items=before;render()});return}
+  if(sheet&&sheet.kind==='form'){
+    const f=sheet.f;
+    if(t.dataset.cat){f.cat=t.dataset.cat;if(sheet.autoPlace)f.place=DEFPLACE[f.cat];renderSheet()}
+    else if(t.dataset.emoji){f.emoji=t.dataset.emoji;f.emojiSet=true;f.emojiAuto=false;renderSheet()}
+    else if(t.dataset.ai!==undefined)askEmoji();
+    else if(t.dataset.zone){f.zone=t.dataset.zone;renderSheet()}
+    else if(t.dataset.place){f.place=t.dataset.place;sheet.autoPlace=false;renderSheet()}
+    else if(t.dataset.quick){f.exp=plus(+t.dataset.quick);renderSheet()}
+    else if(t.dataset.qty){f.qty=Math.max(1,Math.min(99,f.qty+ +t.dataset.qty));renderSheet()}
+    else if(t.dataset.save!==undefined)save();
+  }
+});
+document.addEventListener('input',e=>{if(sheet&&sheet.kind==='form'&&e.target.id==='fname'){const f=sheet.f;f.name=e.target.value;if(f.emojiAuto||!f.emojiSet){f.emojiSet=false;f.emojiAuto=false;sheet.ai=null;if(sheet.aiState!=='busy')sheet.aiState=''}
+  const big=document.querySelector('.pic .big');if(big&&!f.emojiSet)big.textContent=guessEmoji(f.name,f.cat)}});
+document.addEventListener('change',e=>{
+  if(!sheet||sheet.kind!=='form')return;
+  if(e.target.id==='fname'&&e.target.value.trim()&&!(sheet.f.emojiSet&&!sheet.f.emojiAuto)){refreshPic();askEmoji()}
+  if(e.target.id==='fexp'){sheet.f.exp=e.target.value;renderSheet()}
+  if(e.target.id==='ffrozen'&&e.target.value){sheet.f.frozen=e.target.value;renderSheet()}
+});
+document.addEventListener('submit',e=>{e.preventDefault();if(sheet&&sheet.kind==='form')save()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&sheet){sheet=null;renderSheet()}});
+start();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+// Refresh the days-left badges after midnight
+setInterval(()=>{if(!sheet)render()},60000);
+}
+</script>
+</body>
+</html>
